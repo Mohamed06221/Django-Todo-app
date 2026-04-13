@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ma To-Do List</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen py-10">
+
+    <div class="max-w-xl mx-auto bg-white rounded-2xl shadow-md p-8">
+
+        <!-- En-tête avec le nom de l'utilisateur et le bouton de déconnexion -->
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-2xl font-bold text-gray-800">📝 Ma To-Do List</h1>
+            <div class="flex items-center gap-3">
+                <span class="text-sm text-gray-500">👤 {{ request.user.username }}</span> <!-- Affiche le nom de l'utilisateur connecté -->
+                <a href="{% url 'logout' %}"
+                    class="text-sm bg-red-100 text-red-700 px-3 py-1 rounded-lg hover:bg-red-200 transition">
+                    🚪 Déconnexion
+                </a>
+            </div>
+        </div>
+
+        <!-- Formulaire d'ajout d'une nouvelle tâche -->
+        <form method="post" class="mb-8">
+            {% csrf_token %} <!-- Token de sécurité pour les formulaires POST -->
+            <div class="mb-3">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Titre</label>
+                <input type="text" name="titre" required
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div class="mb-3">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                <textarea name="description" rows="2"
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+            </div>
+            <button type="submit"
+                class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition">
+                Ajouter
+            </button>
+        </form>
+
+        <!-- Liste des tâches -->
+        <h2 class="text-xl font-semibold text-gray-700 mb-4">Tâches</h2>
+        <ul class="space-y-3">
+            {% for task in tasks %} <!-- Boucle sur toutes les tâches de l'utilisateur connecté -->
+            <li class="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-xl px-4 py-3">
+                <div>
+                    <!-- Titre de la tâche avec style barré si terminée -->
+                    <p class="font-medium {% if task.terminee %}line-through text-gray-400{% else %}text-gray-800{% endif %}">
+                        {{ task.titre }}
+                    </p>
+                    <!-- Description de la tâche (affichée seulement si elle existe) -->
+                    {% if task.description %}
+                    <p class="text-sm text-gray-500">{{ task.description }}</p>
+                    {% endif %}
+                    <!-- Date de création de la tâche -->
+                    <p class="text-xs text-gray-400 mt-1">📅 {{ task.date_creation|date:"d/m/Y à H:i" }}</p>
+                </div>
+
+                <div class="flex gap-2 ml-4">
+                    <!-- Bouton pour basculer l'état de la tâche (terminée ou non) -->
+                    <form action="{% url 'toggle_task' task.id %}" method="post">
+                        {% csrf_token %}
+                        <button type="submit"
+                            class="text-sm px-3 py-1 rounded-lg {% if task.terminee %}bg-yellow-100 text-yellow-700 hover:bg-yellow-200{% else %}bg-green-100 text-green-700 hover:bg-green-200{% endif %} transition">
+                            {% if task.terminee %}↩ Reprendre{% else %}✓ Terminer{% endif %}
+                        </button>
+                    </form>
+
+                    <!-- Lien vers la page de modification de la tâche -->
+                    <a href="{% url 'edit_task' task.id %}"
+                        class="text-sm px-3 py-1 rounded-lg bg-blue-100 text-blue-700 hover:bg-blue-200 transition">
+                        ✏️ Modifier
+                    </a>
+
+                    <!-- Bouton pour supprimer la tâche -->
+                    <form action="{% url 'delete_task' task.id %}" method="post">
+                        {% csrf_token %}
+                        <button type="submit"
+                            class="text-sm px-3 py-1 rounded-lg bg-red-100 text-red-700 hover:bg-red-200 transition">
+                            🗑️ Supprimer
+                        </button>
+                    </form>
+                </div>
+            </li>
+
+            {% empty %} <!-- Affiché si la liste des tâches est vide -->
+            <p class="text-gray-400 text-center py-4">Aucune tâche pour le moment 🎉</p>
+            {% endfor %}
+        </ul>
+    </div>
+
+</body>
+</html>
